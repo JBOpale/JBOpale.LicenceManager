@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Affiche la cle publique (Base64 X puis Y) d'une cle Azure Key Vault a partir du JSON de
+       « az keyvault key show ». Aucune connexion a Azure : le fichier ne contient que la partie publique. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>LicenceManager.AzureKeyVault.Tool</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LicenceManager.AzureKeyVault\LicenceManager.AzureKeyVault.csproj" />
+  </ItemGroup>
+
+</Project>

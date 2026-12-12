@@ -37,17 +37,25 @@ namespace LicenceManager.KeyGeneratorApp
             if (catalog.Warnings.Count > 0)
                 MessageBox.Show(this, string.Join("\n", catalog.Warnings), "Profils produit", MessageBoxButton.OK, MessageBoxImage.Warning);
 
-            if (File.Exists(LicenceKeyService.DefaultKeyFilePath))
+            // Selectionner la paire charge son fichier de travail (PairComboBox_SelectionChanged).
+            PairComboBox.ItemsSource = new[] { SigningKeyPair.Production, SigningKeyPair.Essais }
+                .Select(p => new KeyValuePair<SigningKeyPair, string>(p, LicenceKeyService.Label(p))).ToList();
+            PairComboBox.DisplayMemberPath = "Value";
+            PairComboBox.SelectedIndex = 0;
+        }
+
+        private void PairComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!(PairComboBox.SelectedItem is KeyValuePair<SigningKeyPair, string> item)) return;
+            try
             {
-                try
-                {
-                    _service.LoadKeyFile(LicenceKeyService.DefaultKeyFilePath, AskPassphrase);
-                }
-                catch (Exception ex)
-                {
-                    KeyStatusText.Text = "Échec du chargement automatique : " + ex.Message;
-                    return;
-                }
+                _service.SelectPair(item.Key, AskPassphrase);
+            }
+            catch (Exception ex)
+            {
+                UpdateKeyStatus();
+                KeyStatusText.Text = "Échec du chargement automatique : " + ex.Message;
+                return;
             }
             UpdateKeyStatus();
         }
@@ -66,8 +74,8 @@ namespace LicenceManager.KeyGeneratorApp
             {
                 Title = "Fichier de travail de la nouvelle paire de clés (protégé pour votre compte Windows)",
                 Filter = KeyFileFilter,
-                FileName = Path.GetFileName(LicenceKeyService.DefaultKeyFilePath),
-                InitialDirectory = Path.GetDirectoryName(LicenceKeyService.DefaultKeyFilePath),
+                FileName = Path.GetFileName(_service.KeyFilePath),
+                InitialDirectory = _service.KeyDirectory,
             };
             Directory.CreateDirectory(dialog.InitialDirectory ?? ".");
 
@@ -100,7 +108,7 @@ namespace LicenceManager.KeyGeneratorApp
             {
                 Title = "Charger une paire de clés (fichier de travail ou sauvegarde)",
                 Filter = KeyFileFilter + "|Tous les fichiers|*.*",
-                InitialDirectory = Path.GetDirectoryName(LicenceKeyService.DefaultKeyFilePath),
+                InitialDirectory = _service.KeyDirectory,
             };
 
             if (dialog.ShowDialog(this) != true) return;
@@ -126,7 +134,7 @@ namespace LicenceManager.KeyGeneratorApp
                 if (answer != MessageBoxResult.Yes) return;
                 try
                 {
-                    _service.SaveKeyFile(LicenceKeyService.DefaultKeyFilePath);
+                    _service.SaveKeyFile(_service.KeyFilePath);
                     UpdateKeyStatus();
                 }
                 catch (Exception ex)
@@ -144,7 +152,7 @@ namespace LicenceManager.KeyGeneratorApp
             {
                 Title = "Sauvegarde de la paire de clés (à conserver hors de ce poste)",
                 Filter = KeyFileFilter,
-                FileName = "licence-signing-key.backup.json",
+                FileName = _service.BackupFileName,
             };
             if (dialog.ShowDialog(this) != true) return;
 
@@ -172,8 +180,8 @@ namespace LicenceManager.KeyGeneratorApp
         private void UpdateKeyStatus()
         {
             KeyStatusText.Text = _service.IsLoaded
-                ? $"Paire de clés chargée (empreinte {_service.Fingerprint})" + (_service.LoadedPath != null ? " : " + _service.LoadedPath : "")
-                : "Aucune paire de clés chargée.";
+                ? $"Paire {_service.PairLabel} chargée (empreinte {_service.Fingerprint})" + (_service.LoadedPath != null ? " : " + _service.LoadedPath : "")
+                : $"Aucune paire {_service.PairLabel} chargée.";
             GenerateButton.IsEnabled = _service.IsLoaded;
             ExportBackupButton.IsEnabled = _service.IsLoaded;
             CopyPublicKeyButton.IsEnabled = _service.IsLoaded;

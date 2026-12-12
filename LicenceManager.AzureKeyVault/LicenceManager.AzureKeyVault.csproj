@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Signataire Azure Key Vault pour LicenceIssuer. Assemblage separe : le paquet principal
+       JBOpale.LicenceManager ne depend pas d'Azure. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>LicenceManager.AzureKeyVault</RootNamespace>
+    <AssemblyName>LicenceManager.AzureKeyVault</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>JBOpale.LicenceManager.AzureKeyVault</PackageId>
+    <Authors>JB-Opale</Authors>
+    <Company>JB-Opale</Company>
+    <Copyright>Copyright (c) 2026 JB-Opale</Copyright>
+    <Description>Azure Key Vault signer for JBOpale.LicenceManager: licence keys are signed with a non-exportable EC P-256 key that never leaves Key Vault (ES256, IEEE P1363 signatures).</Description>
+    <PackageTags>licensing;license-key;licence;ecdsa;azure;key-vault</PackageTags>
+    <PackageProjectUrl>https://github.com/JBOpale/JBOpale.LicenceManager</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/JBOpale/JBOpale.LicenceManager</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
+    <ProjectReference Include="..\LicenceManager\LicenceManager.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LicenceManager.AzureKeyVault.Tests" />
+  </ItemGroup>
+
+</Project>
