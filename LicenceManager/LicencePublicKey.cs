@@ -37,6 +37,27 @@ namespace LicenceManager
             return key;
         }
 
+        /// <summary>
+        /// Construit une cle publique a partir de ses coordonnees X et Y (big-endian, 32 octets au plus
+        /// chacune, completees a gauche par des zeros), par exemple lues dans une JWK d'un coffre de cles.
+        /// </summary>
+        /// <exception cref="ArgumentException">Coordonnee absente, trop longue, ou point hors de la courbe P-256.</exception>
+        public static LicencePublicKey FromCoordinates(byte[] x, byte[] y)
+        {
+            var key = new LicencePublicKey(Coordinate(x, nameof(x)), Coordinate(y, nameof(y)));
+            using (key.CreateEcdsa()) { } // rejette un point hors de la courbe
+            return key;
+        }
+
+        private static byte[] Coordinate(byte[] value, string name)
+        {
+            if (value == null || value.Length == 0 || value.Length > 32)
+                throw new ArgumentException("Cle publique : coordonnee de 1 a 32 octets attendue.", name);
+            byte[] b = new byte[32];
+            Buffer.BlockCopy(value, 0, b, 32 - value.Length, value.Length);
+            return b;
+        }
+
         /// <summary>Exporte la cle (X puis Y) en Base64.</summary>
         public string ToBase64() => Convert.ToBase64String(ToBytes());
 

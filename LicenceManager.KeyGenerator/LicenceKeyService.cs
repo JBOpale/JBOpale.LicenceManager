@@ -9,10 +9,51 @@ namespace LicenceManager.KeyGeneratorApp
     // Emet et verifie des cles de licence au format LicenceManager v1 (voir FORMAT.md).
     // La paire de cles de signature est unique et partagee par tous les profils produit ; le
     // profil ne decide que du ProductId et de la presence des Features.
+    // Paire de signature utilisee par l'outil. "Production" : paire historique des licences
+    // vendues par l'outil. "Essais" : paire des cles visualiseur et d'essai (OPALE3D), normalement
+    // emises par le serveur de licences ; chargee ici pour un depannage. Les deux sont des fichiers
+    // locaux proteges de la meme facon (DPAPI, sauvegarde par phrase de passe).
+    public enum SigningKeyPair
+    {
+        Production,
+        Essais,
+    }
+
     public class LicenceKeyService
     {
         private LicenceSigningKey _key;
         private ProductProfile _profile = ProductProfile.Example();
+
+        // keyDirectory : dossier des fichiers de travail des paires (par defaut, celui de
+        // DefaultKeyFilePath).
+        public LicenceKeyService(string keyDirectory = null)
+        {
+            KeyDirectory = keyDirectory ?? Path.GetDirectoryName(DefaultKeyFilePath);
+        }
+
+        public string KeyDirectory { get; }
+
+        // Paire active : determine le fichier de travail charge au demarrage et propose par defaut.
+        public SigningKeyPair Pair { get; private set; } = SigningKeyPair.Production;
+
+        public string PairLabel => Label(Pair);
+
+        // Fichier de travail (DPAPI) de la paire active.
+        public string KeyFilePath => Path.Combine(KeyDirectory, KeyFileName(Pair));
+
+        // Nom propose pour la sauvegarde par phrase de passe de la paire active.
+        public string BackupFileName => Path.GetFileNameWithoutExtension(KeyFileName(Pair)) + ".backup.json";
+
+        // Choix proposes a l'utilisateur (paire, libelle), dans l'ordre d'affichage.
+        public static IReadOnlyList<KeyValuePair<SigningKeyPair, string>> PairChoices { get; } =
+            new[] { SigningKeyPair.Production, SigningKeyPair.Essais }
+                .Select(p => new KeyValuePair<SigningKeyPair, string>(p, Label(p))).ToList();
+
+        public static string Label(SigningKeyPair pair) =>
+            pair == SigningKeyPair.Essais ? "Essais (visualiseur et essais)" : "Production";
+
+        public static string KeyFileName(SigningKeyPair pair) =>
+            pair == SigningKeyPair.Essais ? "licence-signing-key-essais.json" : "licence-signing-key.json";
 
         public bool IsLoaded => _key != null;
         public string LoadedPath { get; private set; }
@@ -40,6 +81,35 @@ namespace LicenceManager.KeyGeneratorApp
                 "LicenceManager", "KeyGenerator", "licence-signing-key.json");
 
         // --- Paire de cles ----------------------------------------------------------------
+
+        // Change de paire active : la paire chargee est oubliee, puis le fichier de travail de la
+        // nouvelle paire est charge s'il existe. Retourne true si une paire est chargee.
+        public bool SelectPair(SigningKeyPair pair, Func<string> askPassphrase)
+        {
+            if (!Enum.IsDefined(typeof(SigningKeyPair), pair)) throw new ArgumentOutOfRangeException(nameof(pair));
+            Pair = pair;
+            _key = null;
+            LoadedPath = null;
+            return File.Exists(KeyFilePath) && LoadKeyFile(KeyFilePath, askPassphrase);
+        }
+
+        // Comme SelectPair, pour l'interface : retourne le message d'erreur du chargement
+        // automatique (fichier illisible, autre compte Windows...) ou null. La paire est
+        // selectionnee meme en cas d'erreur, sans cle chargee.
+        public string TrySelectPair(SigningKeyPair pair, Func<string> askPassphrase)
+        {
+            try
+            {
+                SelectPair(pair, askPassphrase);
+                return null;
+            }
+            catch (Exception ex) // comme l'ancien chargement au demarrage : l'outil reste utilisable
+            {
+                _key = null;
+                LoadedPath = null;
+                return ex.Message;
+            }
+        }
 
         // Nouvelle paire en memoire : a enregistrer ensuite (SaveKeyFile) et a sauvegarder
         // (ExportBackup), sinon elle est perdue a la fermeture.

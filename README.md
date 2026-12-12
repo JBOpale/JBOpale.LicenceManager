@@ -75,7 +75,37 @@ string licenceKey = new LicenceIssuer(key).Issue(data);
 ```
 
 Or use the WPF **KeyGenerator**, which stores the private key with DPAPI and exports
-passphrase-protected backups.
+passphrase-protected backups. It keeps two pairs apart, each in its own work file: **Production**
+and **Essais** (trial and viewer keys, normally issued by a licence server; loaded in the tool for
+troubleshooting).
+
+## Issue a key with an external signer (Azure Key Vault)
+
+`LicenceIssuer` accepts any `ILicenceSigner` (`LicenceSigningKey` is one): the private key can stay
+in a key vault or an HSM. The signer signs the SHA-256 digest of the payload with ECDSA P-256 and
+returns `r || s` (64 bytes; a DER signature is converted by `EcdsaSignatureFormat.ToP1363`). When
+the signer knows its public key, the issuer checks every signature against it before returning the
+licence key. `IAsyncLicenceSigner` adds `SignAsync`, used by `LicenceIssuer.IssueAsync`.
+
+The separate project `LicenceManager.AzureKeyVault` (package id
+`JBOpale.LicenceManager.AzureKeyVault`, so the main package does not depend on Azure) signs with
+an Azure Key Vault EC P-256 key (`ES256`). The key must be non-exportable, enabled and allow
+`sign`; any other key (RSA, P-384...) is refused. The signing identity only needs the
+**Key Vault Crypto User** role.
+
+```csharp
+var keyClient = new KeyClient(new Uri("https://<vault-name>.vault.azure.net/"), new DefaultAzureCredential());
+KeyVaultLicenceSigner signer = await KeyVaultLicenceSigner.CreateAsync(keyClient, "<key-name>"); // pins the current version
+string publicKey = signer.PublicKey.ToBase64();               // embed this in your products
+string licenceKey = await new LicenceIssuer(signer).IssueAsync(data);
+```
+
+To read the public key of a vault key without signing anything, save the output of
+`az keyvault key show` (public part only) and run
+`dotnet run --project LicenceManager.AzureKeyVault.Tool -- --jwk <file.json>`: it prints the
+Base64 `X || Y` key expected by `LicenceValidator` and `licmgr::LicenceValidator::Configure`, and
+its fingerprint. Step-by-step procedure (in French):
+[docs/procedure-paires-essais-ventes.md](docs/procedure-paires-essais-ventes.md).
 
 ## Security notes
 

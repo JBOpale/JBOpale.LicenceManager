@@ -112,6 +112,11 @@ internal static class Program
         Add(vectors, "faute_de_frappe", typo, 1000, Today, LicenceStatus.Malformed, null);
 
         Add(vectors, "autre_paire_de_cles", new LicenceIssuer(otherKey).Issue(full), 1000, Today, LicenceStatus.InvalidSignature, null);
+
+        // Signataire externe (coffre de cles simule) qui rend une signature DER : LicenceIssuer la
+        // convertit en r || s et le C++ doit la lire comme une cle signee localement.
+        var external = new LicenceData { ProductId = 1116, Client = "Signataire externe", Expiration = new DateTime(2027, 12, 31) };
+        Add(vectors, "signataire_externe_der", new LicenceIssuer(new DerSigner(key)).Issue(external), 1116, Today, LicenceStatus.Valid, external);
         Add(vectors, "tronquee", fullKey.Substring(0, fullKey.Length - 1), 1000, Today, LicenceStatus.Malformed, null);
         Add(vectors, "caractere_interdit", fullKey.Replace(fullKey[0], 'U'), 1000, Today, LicenceStatus.Malformed, null);
         Add(vectors, "vide", "", 1000, Today, LicenceStatus.Malformed, null);
@@ -174,6 +179,24 @@ internal static class Program
         File.WriteAllText(output, Render(key.PublicKey.ToBase64(), otherKey.PublicKey.ToBase64(), vectors, posteA, posteB), new UTF8Encoding(false));
         Console.WriteLine($"{vectors.Count} vecteurs ecrits dans {output}");
         return 0;
+    }
+
+    private sealed class DerSigner : ILicenceSigner
+    {
+        private readonly byte[] _privateKey;
+        public DerSigner(LicenceSigningKey key) { _privateKey = key.ExportPrivateKey(); PublicKey = key.PublicKey; }
+        public LicencePublicKey PublicKey { get; }
+        public byte[] Sign(byte[] payload)
+        {
+            using var ecdsa = System.Security.Cryptography.ECDsa.Create(new System.Security.Cryptography.ECParameters
+            {
+                Curve = System.Security.Cryptography.ECCurve.NamedCurves.nistP256,
+                D = _privateKey[..32],
+                Q = new System.Security.Cryptography.ECPoint { X = _privateKey[32..64], Y = _privateKey[64..] },
+            });
+            return ecdsa.SignData(payload, System.Security.Cryptography.HashAlgorithmName.SHA256,
+                System.Security.Cryptography.DSASignatureFormat.Rfc3279DerSequence);
+        }
     }
 
     private static void Add(List<Vector> list, string name, string key, int productId, DateTime now, LicenceStatus status,

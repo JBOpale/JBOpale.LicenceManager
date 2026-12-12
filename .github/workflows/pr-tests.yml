@@ -1,4 +1,4 @@
-name: Tests PR
+name: LicenceManager - Tests PR
 
 # Check requis par le ruleset .github/rulesets/tests-obligatoires.json : « LicenceManager - Tests PR ».
 # Contrôle les paquets NuGet vulnérables, compile la solution et lance TOUTES les suites de tests
@@ -79,6 +79,12 @@ jobs:
         run: |
           dotnet test LicenceManager.KeyGenerator.Tests/LicenceManager.KeyGenerator.Tests.csproj --configuration Release --no-build `
             --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults/LicenceManager.KeyGenerator.Tests
+          if ($LASTEXITCODE -ne 0) { throw "Tests failed (exit $LASTEXITCODE)." }
+
+      - name: Test LicenceManager.AzureKeyVault.Tests (net8.0, sans réseau)
+        run: |
+          dotnet test LicenceManager.AzureKeyVault.Tests/LicenceManager.AzureKeyVault.Tests.csproj --configuration Release --no-build `
+            --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults/LicenceManager.AzureKeyVault.Tests
           if ($LASTEXITCODE -ne 0) { throw "Tests failed (exit $LASTEXITCODE)." }
 
       # Couverture (coverlet, Cobertura) de toutes les suites .NET, net48 compris. Le validateur C++

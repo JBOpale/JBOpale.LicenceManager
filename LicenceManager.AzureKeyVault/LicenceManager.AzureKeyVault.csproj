@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Signataire Azure Key Vault pour LicenceIssuer. Assemblage separe : le paquet principal
+       JBOpale.LicenceManager ne depend pas d'Azure. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>LicenceManager.AzureKeyVault</RootNamespace>
+    <AssemblyName>LicenceManager.AzureKeyVault</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>JBOpale.LicenceManager.AzureKeyVault</PackageId>
+    <Authors>JB-Opale</Authors>
+    <Company>JB-Opale</Company>
+    <Copyright>Copyright (c) 2026 JB-Opale</Copyright>
+    <Description>Azure Key Vault signer for JBOpale.LicenceManager: licence keys are signed with a non-exportable EC P-256 key that never leaves Key Vault (ES256, IEEE P1363 signatures).</Description>
+    <PackageTags>licensing;license-key;licence;ecdsa;azure;key-vault</PackageTags>
+    <PackageProjectUrl>https://github.com/JBOpale/JBOpale.LicenceManager</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/JBOpale/JBOpale.LicenceManager</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
+    <!-- Epinglage de la dependance transitive (via Azure.Core) : System.Text.Json 10.0.0 a 10.0.15
+         est vulnerable (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89, deni de service, severite haute) ;
+         corrige en 10.0.16. A retirer quand Azure.Core en dependra directement. -->
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+    <ProjectReference Include="..\LicenceManager\LicenceManager.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LicenceManager.AzureKeyVault.Tests" />
+  </ItemGroup>
+
+</Project>

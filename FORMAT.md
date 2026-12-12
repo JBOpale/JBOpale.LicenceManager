@@ -32,6 +32,11 @@ ECDSA on curve **NIST P-256** (secp256r1), **SHA-256** digest of the payload.
 The signature is **64 bytes**: `r` then `s`, 32 bytes each, big-endian (IEEE P1363 format, as
 produced by `ECDsa.SignData` in .NET and `BCryptSignHash` in CNG).
 
+External signers (key vault, HSM) sign the same SHA-256 digest of the payload (`ES256` in Azure
+Key Vault): a key is identical in format whichever signer produced it. A DER signature
+(`SEQUENCE { INTEGER r, INTEGER s }`) returned by a signer is converted to `r || s` by the issuer
+before encoding: the key always carries the 64-byte P1363 form.
+
 Public key: `X` then `Y`, 32 bytes each, big-endian, i.e. 64 bytes, exchanged as Base64
 (88 characters). Displayed fingerprint: first 8 bytes of the SHA-256 of those 64 bytes, in hex.
 
