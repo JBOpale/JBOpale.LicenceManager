@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using LicenceManager.KeyGeneratorApp;
 using Xunit;
 
@@ -93,6 +94,29 @@ namespace LicenceManager.KeyGenerator.Tests
             restored.SelectPair(SigningKeyPair.Essais, () => null);
             Assert.True(restored.LoadKeyFile(backup, () => Passphrase));
             Assert.Equal(service.PublicKeyBase64, restored.PublicKeyBase64);
+        }
+
+        [Fact]
+        public void Choix_proposes_production_puis_essais()
+        {
+            Assert.Equal(new[] { SigningKeyPair.Production, SigningKeyPair.Essais }, LicenceKeyService.PairChoices.Select(c => c.Key));
+            Assert.Equal(LicenceKeyService.Label(SigningKeyPair.Essais), LicenceKeyService.PairChoices[1].Value);
+        }
+
+        [Fact]
+        public void TrySelectPair_rend_l_erreur_de_chargement_sans_cle_chargee()
+        {
+            var service = new LicenceKeyService(_dir);
+            service.CreateNewKeyPair();
+            File.WriteAllText(Path.Combine(_dir, LicenceKeyService.KeyFileName(SigningKeyPair.Essais)), "{ pas une paire }");
+
+            string error = service.TrySelectPair(SigningKeyPair.Essais, () => null);
+
+            Assert.Contains("n'est pas une paire de clés", error);
+            Assert.Equal(SigningKeyPair.Essais, service.Pair);
+            Assert.False(service.IsLoaded);
+            Assert.Null(service.LoadedPath);
+            Assert.Null(service.TrySelectPair(SigningKeyPair.Production, () => null));
         }
 
         [Fact]

@@ -37,27 +37,15 @@ namespace LicenceManager.KeyGeneratorApp
             if (catalog.Warnings.Count > 0)
                 MessageBox.Show(this, string.Join("\n", catalog.Warnings), "Profils produit", MessageBoxButton.OK, MessageBoxImage.Warning);
 
-            // Selectionner la paire charge son fichier de travail (PairComboBox_SelectionChanged).
-            PairComboBox.ItemsSource = new[] { SigningKeyPair.Production, SigningKeyPair.Essais }
-                .Select(p => new KeyValuePair<SigningKeyPair, string>(p, LicenceKeyService.Label(p))).ToList();
-            PairComboBox.DisplayMemberPath = "Value";
-            PairComboBox.SelectedIndex = 0;
+            PairComboBox.ItemsSource = LicenceKeyService.PairChoices;
+            PairComboBox.SelectedIndex = 0; // charge le fichier de travail de la paire (SelectionChanged)
         }
 
         private void PairComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (!(PairComboBox.SelectedItem is KeyValuePair<SigningKeyPair, string> item)) return;
-            try
-            {
-                _service.SelectPair(item.Key, AskPassphrase);
-            }
-            catch (Exception ex)
-            {
-                UpdateKeyStatus();
-                KeyStatusText.Text = "Échec du chargement automatique : " + ex.Message;
-                return;
-            }
+            string error = _service.TrySelectPair((SigningKeyPair)PairComboBox.SelectedValue, AskPassphrase);
             UpdateKeyStatus();
+            if (error != null) KeyStatusText.Text = "Échec du chargement automatique : " + error;
         }
 
         private void NewKeyPairButton_Click(object sender, RoutedEventArgs e)

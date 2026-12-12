@@ -44,6 +44,11 @@ namespace LicenceManager.KeyGeneratorApp
         // Nom propose pour la sauvegarde par phrase de passe de la paire active.
         public string BackupFileName => Path.GetFileNameWithoutExtension(KeyFileName(Pair)) + ".backup.json";
 
+        // Choix proposes a l'utilisateur (paire, libelle), dans l'ordre d'affichage.
+        public static IReadOnlyList<KeyValuePair<SigningKeyPair, string>> PairChoices { get; } =
+            new[] { SigningKeyPair.Production, SigningKeyPair.Essais }
+                .Select(p => new KeyValuePair<SigningKeyPair, string>(p, Label(p))).ToList();
+
         public static string Label(SigningKeyPair pair) =>
             pair == SigningKeyPair.Essais ? "Essais (visualiseur et essais)" : "Production";
 
@@ -86,6 +91,24 @@ namespace LicenceManager.KeyGeneratorApp
             _key = null;
             LoadedPath = null;
             return File.Exists(KeyFilePath) && LoadKeyFile(KeyFilePath, askPassphrase);
+        }
+
+        // Comme SelectPair, pour l'interface : retourne le message d'erreur du chargement
+        // automatique (fichier illisible, autre compte Windows...) ou null. La paire est
+        // selectionnee meme en cas d'erreur, sans cle chargee.
+        public string TrySelectPair(SigningKeyPair pair, Func<string> askPassphrase)
+        {
+            try
+            {
+                SelectPair(pair, askPassphrase);
+                return null;
+            }
+            catch (Exception ex) // comme l'ancien chargement au demarrage : l'outil reste utilisable
+            {
+                _key = null;
+                LoadedPath = null;
+                return ex.Message;
+            }
         }
 
         // Nouvelle paire en memoire : a enregistrer ensuite (SaveKeyFile) et a sauvegarder

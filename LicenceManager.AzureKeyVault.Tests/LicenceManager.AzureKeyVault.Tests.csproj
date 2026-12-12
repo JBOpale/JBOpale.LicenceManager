@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LicenceManager.AzureKeyVault\LicenceManager.AzureKeyVault.csproj" />
+    <!-- Outil en ligne de commande : son point d'entree est exerce par les tests. -->
+    <ProjectReference Include="..\LicenceManager.AzureKeyVault.Tool\LicenceManager.AzureKeyVault.Tool.csproj" />
   </ItemGroup>
 
 </Project>
