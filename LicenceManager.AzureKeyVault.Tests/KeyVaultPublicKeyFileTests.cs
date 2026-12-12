@@ -56,6 +56,17 @@ namespace LicenceManager.AzureKeyVault.Tests
         }
 
         [Fact]
+        public void Parse_AcceptsCamelCaseKeyOpsAndPaddedBase64()
+        {
+            using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            ECParameters p = ecdsa.ExportParameters(false);
+            string json = "{ \"key\": { \"kty\": \"EC\", \"crv\": \"P-256\", \"keyOps\": [\"sign\"],"
+                + " \"x\": \"" + Convert.ToBase64String(p.Q.X) + "\", \"y\": \"" + Convert.ToBase64String(p.Q.Y) + "\" } }";
+            Assert.Equal(TestKeys.PublicBase64(ecdsa), KeyVaultPublicKeyFile.Parse(json).ToBase64());
+            Assert.Throws<ArgumentException>(() => KeyVaultPublicKeyFile.Parse(json.Replace("[\"sign\"]", "[\"verify\"]")));
+        }
+
+        [Fact]
         public void Parse_RefusesMalformedInput()
         {
             Assert.Throws<ArgumentNullException>(() => KeyVaultPublicKeyFile.Parse(null));

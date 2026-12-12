@@ -38,7 +38,7 @@ namespace LicenceManager.AzureKeyVault
 
                 LicencePublicKey publicKey = KeyVaultLicenceSigner.ReadPublicKey(
                     GetString(jwk, "kty"), GetString(jwk, "crv"), Base64Url(jwk, "x"), Base64Url(jwk, "y"));
-                if (jwk.TryGetProperty("key_ops", out JsonElement ops) && ops.ValueKind == JsonValueKind.Array && ops.GetArrayLength() > 0
+                if ((jwk.TryGetProperty("key_ops", out JsonElement ops) || jwk.TryGetProperty("keyOps", out ops)) && ops.ValueKind == JsonValueKind.Array && ops.GetArrayLength() > 0
                     && !ops.EnumerateArray().Any(o => o.ValueKind == JsonValueKind.String && o.GetString() == "sign"))
                     throw new ArgumentException("La cle Key Vault n'autorise pas l'operation sign.", nameof(json));
                 return publicKey;

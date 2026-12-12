@@ -31,6 +31,10 @@
 
   <ItemGroup>
     <PackageReference Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
+    <!-- Epinglage de la dependance transitive (via Azure.Core) : System.Text.Json 10.0.0 a 10.0.15
+         est vulnerable (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89, deni de service, severite haute) ;
+         corrige en 10.0.16. A retirer quand Azure.Core en dependra directement. -->
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
     <ProjectReference Include="..\LicenceManager\LicenceManager.csproj" />
   </ItemGroup>
 
