@@ -104,8 +104,22 @@ To read the public key of a vault key without signing anything, save the output 
 `az keyvault key show` (public part only) and run
 `dotnet run --project LicenceManager.AzureKeyVault.Tool -- --jwk <file.json>`: it prints the
 Base64 `X || Y` key expected by `LicenceValidator` and `licmgr::LicenceValidator::Configure`, and
-its fingerprint. Step-by-step procedure (in French):
-[docs/procedure-paires-essais-ventes.md](docs/procedure-paires-essais-ventes.md).
+its fingerprint.
+
+Typical setup, for a fictitious product `4242` (replace the `<...>` placeholders with your own
+values):
+
+1. Create the key in the vault, non-exportable: `az keyvault key create --vault-name <vault-name>
+   --name <key-name> --kty EC --curve P-256 --ops sign verify --protection software` (or
+   `--kty EC-HSM` on a Premium vault / Managed HSM).
+2. Grant the identity that issues licences the **Key Vault Crypto User** role on that key.
+3. Read its public key with the tool above and embed it in product `4242`
+   (`LicenceValidator` in .NET, `licmgr::LicenceValidator::Configure` in C++).
+4. Issue a test key for product `4242` with `KeyVaultLicenceSigner` and check that the product
+   accepts it before issuing real licences.
+
+Use one key per signing purpose (for example a key for sold licences and another for trial keys
+issued by a server): a product accepts only the keys signed by the pair whose public key it embeds.
 
 ## Security notes
 
