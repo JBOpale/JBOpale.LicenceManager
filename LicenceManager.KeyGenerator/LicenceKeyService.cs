@@ -10,7 +10,7 @@ namespace LicenceManager.KeyGeneratorApp
     // La paire de cles de signature est unique et partagee par tous les profils produit ; le
     // profil ne decide que du ProductId et de la presence des Features.
     // Paire de signature utilisee par l'outil. "Production" : paire historique des licences
-    // vendues par l'outil. "Essais" : paire des cles visualiseur et d'essai (OPALE3D), normalement
+    // vendues par l'outil. "Essais" : paire des cles d'essai, normalement
     // emises par le serveur de licences ; chargee ici pour un depannage. Les deux sont des fichiers
     // locaux proteges de la meme facon (DPAPI, sauvegarde par phrase de passe).
     public enum SigningKeyPair
@@ -50,7 +50,7 @@ namespace LicenceManager.KeyGeneratorApp
                 .Select(p => new KeyValuePair<SigningKeyPair, string>(p, Label(p))).ToList();
 
         public static string Label(SigningKeyPair pair) =>
-            pair == SigningKeyPair.Essais ? "Essais (visualiseur et essais)" : "Production";
+            pair == SigningKeyPair.Essais ? "Essais (cles d'essai)" : "Production";
 
         public static string KeyFileName(SigningKeyPair pair) =>
             pair == SigningKeyPair.Essais ? "licence-signing-key-essais.json" : "licence-signing-key.json";

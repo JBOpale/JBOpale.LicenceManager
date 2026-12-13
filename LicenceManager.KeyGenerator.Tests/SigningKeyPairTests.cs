@@ -10,6 +10,8 @@ namespace LicenceManager.KeyGenerator.Tests
     public class SigningKeyPairTests : IDisposable
     {
         private const string Passphrase = "phrase de passe de test";
+        // Identifiant de produit fictif, propre aux tests.
+        private const int ProduitTest = 4242;
         private readonly string _dir = Path.Combine(Path.GetTempPath(), "kg-pairs-" + Guid.NewGuid().ToString("N"));
 
         public SigningKeyPairTests() => Directory.CreateDirectory(_dir);
@@ -62,7 +64,7 @@ namespace LicenceManager.KeyGenerator.Tests
             Assert.Equal(Path.Combine(_dir, "licence-signing-key-essais.json"), service.LoadedPath);
 
             // La cle emise avec la paire essais n'est valide que pour la cle publique essais.
-            string key = service.GenerateKey("Essai", 1116, DateTime.UtcNow.AddDays(30), 0);
+            string key = service.GenerateKey("Essai", ProduitTest, DateTime.UtcNow.AddDays(30), 0);
             Assert.True(new LicenceValidator(essais).Read(key).Data != null);
             Assert.Null(new LicenceValidator(production).Read(key).Data);
         }
@@ -78,7 +80,7 @@ namespace LicenceManager.KeyGenerator.Tests
 
             Assert.False(service.IsLoaded);
             Assert.Null(service.LoadedPath);
-            Assert.Throws<InvalidOperationException>(() => service.GenerateKey("X", 1116, null, 0));
+            Assert.Throws<InvalidOperationException>(() => service.GenerateKey("X", ProduitTest, null, 0));
         }
 
         [Fact]

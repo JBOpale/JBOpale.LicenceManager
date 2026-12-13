@@ -10,9 +10,11 @@ namespace LicenceManager.Tests
 {
     public class LicenceSignerTests
     {
+        // Identifiant de produit fictif, propre aux tests.
+        private const int ProduitTest = 4242;
         private static readonly DateTime Today = new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc);
 
-        private static LicenceData Sample() => new LicenceData { ProductId = 1116, Client = "Essai", Expiration = new DateTime(2027, 1, 31) };
+        private static LicenceData Sample() => new LicenceData { ProductId = ProduitTest, Client = "Essai", Expiration = new DateTime(2027, 1, 31) };
 
         // Signataire externe simule : signe avec une cle locale et rend la signature au format choisi.
         private sealed class ExternalSigner : IAsyncLicenceSigner
@@ -89,7 +91,7 @@ namespace LicenceManager.Tests
 
             Assert.Equal(1, signer.SyncCalls);
             Assert.Same(key.PublicKey, issuer.PublicKey);
-            LicenceCheck check = new LicenceValidator(key.PublicKey.ToBase64()).Validate(licence, 1116, Today);
+            LicenceCheck check = new LicenceValidator(key.PublicKey.ToBase64()).Validate(licence, ProduitTest, Today);
             Assert.Equal(LicenceStatus.Valid, check.Status);
             Assert.Equal("Essai", check.Data.Client);
         }
@@ -104,7 +106,7 @@ namespace LicenceManager.Tests
 
             Assert.Equal(1, signer.AsyncCalls);
             Assert.Equal(0, signer.SyncCalls);
-            Assert.True(new LicenceValidator(key.PublicKey).Validate(licence, 1116, Today).IsValid);
+            Assert.True(new LicenceValidator(key.PublicKey).Validate(licence, ProduitTest, Today).IsValid);
         }
 
         [Fact]
@@ -116,7 +118,7 @@ namespace LicenceManager.Tests
             string licence = await new LicenceIssuer(key).IssueAsync(data);
 
             Assert.NotEqual(0UL, data.LicenceId);
-            Assert.True(new LicenceValidator(key.PublicKey).Validate(licence, 1116, Today).IsValid);
+            Assert.True(new LicenceValidator(key.PublicKey).Validate(licence, ProduitTest, Today).IsValid);
         }
 
         [Fact]
@@ -129,8 +131,8 @@ namespace LicenceManager.Tests
             string external = new LicenceIssuer(new ExternalSigner(key, der: true)).Issue(data);
 
             var validator = new LicenceValidator(key.PublicKey);
-            Assert.Equal(42UL, validator.Validate(local, 1116, Today).Data.LicenceId);
-            Assert.Equal(42UL, validator.Validate(external, 1116, Today).Data.LicenceId);
+            Assert.Equal(42UL, validator.Validate(local, ProduitTest, Today).Data.LicenceId);
+            Assert.Equal(42UL, validator.Validate(external, ProduitTest, Today).Data.LicenceId);
             // ECDSA est aleatoire : seules les 64 octets de signature different, la longueur est identique.
             Assert.Equal(local.Length, external.Length);
         }
@@ -142,7 +144,7 @@ namespace LicenceManager.Tests
             var issuer = new LicenceIssuer(new ExternalSigner(key, der: false, knowsPublicKey: false));
 
             Assert.Null(issuer.PublicKey);
-            Assert.True(new LicenceValidator(key.PublicKey).Validate(issuer.Issue(Sample()), 1116, Today).IsValid);
+            Assert.True(new LicenceValidator(key.PublicKey).Validate(issuer.Issue(Sample()), ProduitTest, Today).IsValid);
         }
 
         [Fact]

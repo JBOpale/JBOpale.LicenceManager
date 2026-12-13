@@ -26,6 +26,9 @@ internal static class Program
 
     private static readonly DateTime Today = new DateTime(2026, 10, 30, 12, 0, 0, DateTimeKind.Utc);
 
+    // Identifiant de produit fictif du vecteur "signataire_externe_der".
+    private const int ProduitTest = 4242;
+
     // Echantillon SMBIOS : structure de type 0 avec chaines, puis type 1 (UUID), puis fin.
     private static readonly byte[] SmbiosSample = BuildSmbiosSample();
     private const string MachineGuidSample = " 4C4C4544-0042-3510-8051-B4C04F4E4D32 ";
@@ -115,8 +118,8 @@ internal static class Program
 
         // Signataire externe (coffre de cles simule) qui rend une signature DER : LicenceIssuer la
         // convertit en r || s et le C++ doit la lire comme une cle signee localement.
-        var external = new LicenceData { ProductId = 1116, Client = "Signataire externe", Expiration = new DateTime(2027, 12, 31) };
-        Add(vectors, "signataire_externe_der", new LicenceIssuer(new DerSigner(key)).Issue(external), 1116, Today, LicenceStatus.Valid, external);
+        var external = new LicenceData { ProductId = ProduitTest, Client = "Signataire externe", Expiration = new DateTime(2027, 12, 31) };
+        Add(vectors, "signataire_externe_der", new LicenceIssuer(new DerSigner(key)).Issue(external), ProduitTest, Today, LicenceStatus.Valid, external);
         Add(vectors, "tronquee", fullKey.Substring(0, fullKey.Length - 1), 1000, Today, LicenceStatus.Malformed, null);
         Add(vectors, "caractere_interdit", fullKey.Replace(fullKey[0], 'U'), 1000, Today, LicenceStatus.Malformed, null);
         Add(vectors, "vide", "", 1000, Today, LicenceStatus.Malformed, null);

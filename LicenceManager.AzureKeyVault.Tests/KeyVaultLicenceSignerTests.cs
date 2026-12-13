@@ -10,11 +10,13 @@ namespace LicenceManager.AzureKeyVault.Tests
 {
     public class KeyVaultLicenceSignerTests
     {
+        // Identifiant de produit fictif, propre aux tests.
+        private const int ProduitTest = 4242;
         private static readonly DateTime Today = new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc);
 
         private static LicenceData Sample() => new LicenceData
         {
-            ProductId = 1116,
+            ProductId = ProduitTest,
             Client = "Client vente",
             Expiration = new DateTime(2027, 12, 31),
             Features = 0x5,
@@ -33,7 +35,7 @@ namespace LicenceManager.AzureKeyVault.Tests
             string licence = new LicenceIssuer(signer).Issue(Sample());
 
             var validator = new LicenceValidator(TestKeys.PublicBase64(ecdsa));
-            LicenceCheck check = validator.Validate(licence, 1116, Today);
+            LicenceCheck check = validator.Validate(licence, ProduitTest, Today);
             Assert.Equal(LicenceStatus.Valid, check.Status);
             Assert.Equal("Client vente", check.Data.Client);
             Assert.Equal(1, crypto.Calls);
@@ -48,7 +50,7 @@ namespace LicenceManager.AzureKeyVault.Tests
 
             string licence = await new LicenceIssuer(signer).IssueAsync(Sample());
 
-            Assert.True(new LicenceValidator(signer.PublicKey).Validate(licence, 1116, Today).IsValid);
+            Assert.True(new LicenceValidator(signer.PublicKey).Validate(licence, ProduitTest, Today).IsValid);
             Assert.Equal(1, crypto.Calls);
         }
 
@@ -224,7 +226,7 @@ namespace LicenceManager.AzureKeyVault.Tests
             Assert.Equal("abc123", client.CryptoVersion);
             Assert.Equal(TestKeys.PublicBase64(ecdsa), signer.PublicKey.ToBase64());
             string licence = await new LicenceIssuer(signer).IssueAsync(Sample());
-            Assert.True(new LicenceValidator(signer.PublicKey).Validate(licence, 1116, Today).IsValid);
+            Assert.True(new LicenceValidator(signer.PublicKey).Validate(licence, ProduitTest, Today).IsValid);
         }
 
         [Fact]
