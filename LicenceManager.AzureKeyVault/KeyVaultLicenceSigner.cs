@@ -49,7 +49,7 @@ namespace LicenceManager.AzureKeyVault
         public static async Task<KeyVaultLicenceSigner> CreateAsync(KeyClient keyClient, string keyName,
             string keyVersion = null, CancellationToken cancellationToken = default)
         {
-            if (keyClient == null) throw new ArgumentNullException(nameof(keyClient));
+            ArgumentNullException.ThrowIfNull(keyClient);
             if (string.IsNullOrWhiteSpace(keyName)) throw new ArgumentException("Nom de cle requis.", nameof(keyName));
 
             KeyVaultKey key = (await keyClient.GetKeyAsync(keyName, keyVersion, cancellationToken).ConfigureAwait(false)).Value;
@@ -79,7 +79,7 @@ namespace LicenceManager.AzureKeyVault
         /// <exception cref="ArgumentException">Cle qui n'est pas EC P-256, desactivee, exportable ou sans operation sign.</exception>
         public static LicencePublicKey ReadPublicKey(KeyVaultKey key)
         {
-            if (key == null) throw new ArgumentNullException(nameof(key));
+            ArgumentNullException.ThrowIfNull(key);
             JsonWebKey jwk = key.Key ?? throw new ArgumentException("Cle Key Vault sans partie publique (JWK).", nameof(key));
             KeyProperties properties = key.Properties;
             if (properties?.Enabled == false)
@@ -107,9 +107,8 @@ namespace LicenceManager.AzureKeyVault
 
         private static byte[] Digest(byte[] payload)
         {
-            if (payload == null) throw new ArgumentNullException(nameof(payload));
-            using (SHA256 sha = SHA256.Create())
-                return sha.ComputeHash(payload);
+            ArgumentNullException.ThrowIfNull(payload);
+            return SHA256.HashData(payload);
         }
 
         private static byte[] ToP1363(SignResult result)

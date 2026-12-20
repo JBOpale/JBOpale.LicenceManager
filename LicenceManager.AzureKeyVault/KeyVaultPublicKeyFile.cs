@@ -17,7 +17,7 @@ namespace LicenceManager.AzureKeyVault
         /// <exception cref="ArgumentException">JSON illisible, ou cle qui ne convient pas (pas EC P-256, desactivee, exportable, sans sign).</exception>
         public static LicencePublicKey Parse(string json)
         {
-            if (json == null) throw new ArgumentNullException(nameof(json));
+            ArgumentNullException.ThrowIfNull(json);
             JsonDocument doc;
             try { doc = JsonDocument.Parse(json); }
             catch (JsonException ex) { throw new ArgumentException("JSON illisible : " + ex.Message, nameof(json)); }
