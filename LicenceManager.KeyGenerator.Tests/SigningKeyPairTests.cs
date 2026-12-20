@@ -65,7 +65,7 @@ namespace LicenceManager.KeyGenerator.Tests
 
             // La cle emise avec la paire essais n'est valide que pour la cle publique essais.
             string key = service.GenerateKey("Essai", ProduitTest, DateTime.UtcNow.AddDays(30), 0);
-            Assert.True(new LicenceValidator(essais).Read(key).Data != null);
+            Assert.NotNull(new LicenceValidator(essais).Read(key).Data);
             Assert.Null(new LicenceValidator(production).Read(key).Data);
         }
 
