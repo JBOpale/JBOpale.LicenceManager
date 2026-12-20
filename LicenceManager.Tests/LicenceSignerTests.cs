@@ -223,25 +223,27 @@ namespace LicenceManager.Tests
             Assert.Equal(p1363, EcdsaSignatureFormat.ToP1363(ToDer(p1363)));
         }
 
-        public static IEnumerable<object[]> InvalidDer()
+        public static TheoryData<byte[]> InvalidDer()
         {
-            yield return new object[] { new byte[] { } };                                   // vide
-            yield return new object[] { new byte[] { 0x31, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 } }; // pas une SEQUENCE
-            yield return new object[] { new byte[] { 0x30, 0x07, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 } }; // longueur de SEQUENCE fausse
-            yield return new object[] { new byte[] { 0x30, 0x06, 0x03, 0x01, 0x01, 0x02, 0x01, 0x01 } }; // pas un INTEGER
-            yield return new object[] { new byte[] { 0x30, 0x06, 0x02, 0x00, 0x01, 0x02, 0x01, 0x01 } }; // INTEGER vide
-            yield return new object[] { new byte[] { 0x30, 0x06, 0x02, 0x05, 0x01, 0x02, 0x01, 0x01 } }; // INTEGER deborde
-            yield return new object[] { new byte[] { 0x30, 0x06, 0x02, 0x01, 0x81, 0x02, 0x01, 0x01 } }; // negatif
-            yield return new object[] { new byte[] { 0x30, 0x03, 0x02, 0x01, 0x01 } };                   // s absent
-            yield return new object[] { new byte[] { 0x30, 0x09, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01, 0x05, 0x01, 0x00 } }; // donnees en trop
-            yield return new object[] { new byte[] { 0x30, 0x82, 0x00, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 } };       // forme longue
-            yield return new object[] { new byte[] { 0x30, 0x81, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 } };             // forme longue
-            yield return new object[] { new byte[] { 0x30 } };                                                             // tronquee
+            var data = new TheoryData<byte[]>();
+            data.Add(Array.Empty<byte>());                                   // vide
+            data.Add(new byte[] { 0x31, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 }); // pas une SEQUENCE
+            data.Add(new byte[] { 0x30, 0x07, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 }); // longueur de SEQUENCE fausse
+            data.Add(new byte[] { 0x30, 0x06, 0x03, 0x01, 0x01, 0x02, 0x01, 0x01 }); // pas un INTEGER
+            data.Add(new byte[] { 0x30, 0x06, 0x02, 0x00, 0x01, 0x02, 0x01, 0x01 }); // INTEGER vide
+            data.Add(new byte[] { 0x30, 0x06, 0x02, 0x05, 0x01, 0x02, 0x01, 0x01 }); // INTEGER deborde
+            data.Add(new byte[] { 0x30, 0x06, 0x02, 0x01, 0x81, 0x02, 0x01, 0x01 }); // negatif
+            data.Add(new byte[] { 0x30, 0x03, 0x02, 0x01, 0x01 });                   // s absent
+            data.Add(new byte[] { 0x30, 0x09, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01, 0x05, 0x01, 0x00 }); // donnees en trop
+            data.Add(new byte[] { 0x30, 0x82, 0x00, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 });       // forme longue
+            data.Add(new byte[] { 0x30, 0x81, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01 });             // forme longue
+            data.Add(new byte[] { 0x30 });                                                             // tronquee
             var tooLong = new List<byte> { 0x30, 0x26, 0x02, 0x21 };                                   // r de 33 octets significatifs
             tooLong.Add(0x01);
             tooLong.AddRange(new byte[32]);
             tooLong.AddRange(new byte[] { 0x02, 0x01, 0x01 });
-            yield return new object[] { tooLong.ToArray() };
+            data.Add(tooLong.ToArray());
+            return data;
         }
 
         [Theory]
@@ -294,7 +296,7 @@ namespace LicenceManager.Tests
         public void FromCoordinates_RejectsInvalidInput()
         {
             Assert.Equal("x", Assert.Throws<ArgumentException>(() => LicencePublicKey.FromCoordinates(null, new byte[32])).ParamName);
-            Assert.Equal("y", Assert.Throws<ArgumentException>(() => LicencePublicKey.FromCoordinates(new byte[32], new byte[0])).ParamName);
+            Assert.Equal("y", Assert.Throws<ArgumentException>(() => LicencePublicKey.FromCoordinates(new byte[32], Array.Empty<byte>())).ParamName);
             Assert.Throws<ArgumentException>(() => LicencePublicKey.FromCoordinates(new byte[33], new byte[32]));
             Assert.Throws<ArgumentException>(() => LicencePublicKey.FromCoordinates(new byte[32], new byte[] { 1 })); // hors courbe
         }
