@@ -1,0 +1,4 @@
+{
+  "_commentaire": "Seuil de couverture globale des lignes (%), lu par .github/scripts/Test-Coverage.ps1. Relevé uniquement à la hausse (mesure arrondie à l'inférieur, cf. ::notice:: du job requis). Mesure du 12/12/2026 sur SURFACE-BOOK-3 : 72,81 % (1066/1464).",
+  "lineCoverage": 72
+}

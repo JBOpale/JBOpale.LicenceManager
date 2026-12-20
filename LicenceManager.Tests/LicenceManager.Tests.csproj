@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
@@ -15,6 +16,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LicenceManager\LicenceManager.csproj" />
+    <!-- Generateur des vecteurs du test C++ (net8.0) : execute par VectorGenTests pour verifier
+         qu'il produit toujours des vecteurs coherents avec le validateur .NET. -->
+    <ProjectReference Include="..\LicenceManagerCpp\tools\vectorgen\vectorgen.csproj" Condition="'$(TargetFramework)' == 'net8.0'" />
   </ItemGroup>
 
 </Project>

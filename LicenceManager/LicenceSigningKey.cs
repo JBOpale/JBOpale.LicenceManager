@@ -7,7 +7,7 @@ namespace LicenceManager
     /// Paire de cles ECDSA P-256 servant a signer les licences. La cle privee ne doit jamais
     /// quitter l'outil d'emission : seule <see cref="PublicKey"/> est embarquee dans les produits.
     /// </summary>
-    public sealed class LicenceSigningKey
+    public sealed class LicenceSigningKey : ILicenceSigner
     {
         /// <summary>Taille de l'export de <see cref="ExportPrivateKey"/> : D, X puis Y (32 octets chacun).</summary>
         public const int PrivateKeySize = 96;
@@ -61,6 +61,9 @@ namespace LicenceManager
                 throw new CryptographicException("La cle privee ne correspond pas a la cle publique.");
             return key;
         }
+
+        byte[] ILicenceSigner.Sign(byte[] payload) =>
+            Sign(payload ?? throw new ArgumentNullException(nameof(payload)));
 
         internal byte[] Sign(byte[] data)
         {

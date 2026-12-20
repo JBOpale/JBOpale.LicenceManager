@@ -37,19 +37,15 @@ namespace LicenceManager.KeyGeneratorApp
             if (catalog.Warnings.Count > 0)
                 MessageBox.Show(this, string.Join("\n", catalog.Warnings), "Profils produit", MessageBoxButton.OK, MessageBoxImage.Warning);
 
-            if (File.Exists(LicenceKeyService.DefaultKeyFilePath))
-            {
-                try
-                {
-                    _service.LoadKeyFile(LicenceKeyService.DefaultKeyFilePath, AskPassphrase);
-                }
-                catch (Exception ex)
-                {
-                    KeyStatusText.Text = "Échec du chargement automatique : " + ex.Message;
-                    return;
-                }
-            }
+            PairComboBox.ItemsSource = LicenceKeyService.PairChoices;
+            PairComboBox.SelectedIndex = 0; // charge le fichier de travail de la paire (SelectionChanged)
+        }
+
+        private void PairComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            string error = _service.TrySelectPair((SigningKeyPair)PairComboBox.SelectedValue, AskPassphrase);
             UpdateKeyStatus();
+            if (error != null) KeyStatusText.Text = "Échec du chargement automatique : " + error;
         }
 
         private void NewKeyPairButton_Click(object sender, RoutedEventArgs e)
@@ -66,8 +62,8 @@ namespace LicenceManager.KeyGeneratorApp
             {
                 Title = "Fichier de travail de la nouvelle paire de clés (protégé pour votre compte Windows)",
                 Filter = KeyFileFilter,
-                FileName = Path.GetFileName(LicenceKeyService.DefaultKeyFilePath),
-                InitialDirectory = Path.GetDirectoryName(LicenceKeyService.DefaultKeyFilePath),
+                FileName = Path.GetFileName(_service.KeyFilePath),
+                InitialDirectory = _service.KeyDirectory,
             };
             Directory.CreateDirectory(dialog.InitialDirectory ?? ".");
 
@@ -100,7 +96,7 @@ namespace LicenceManager.KeyGeneratorApp
             {
                 Title = "Charger une paire de clés (fichier de travail ou sauvegarde)",
                 Filter = KeyFileFilter + "|Tous les fichiers|*.*",
-                InitialDirectory = Path.GetDirectoryName(LicenceKeyService.DefaultKeyFilePath),
+                InitialDirectory = _service.KeyDirectory,
             };
 
             if (dialog.ShowDialog(this) != true) return;
@@ -126,7 +122,7 @@ namespace LicenceManager.KeyGeneratorApp
                 if (answer != MessageBoxResult.Yes) return;
                 try
                 {
-                    _service.SaveKeyFile(LicenceKeyService.DefaultKeyFilePath);
+                    _service.SaveKeyFile(_service.KeyFilePath);
                     UpdateKeyStatus();
                 }
                 catch (Exception ex)
@@ -144,7 +140,7 @@ namespace LicenceManager.KeyGeneratorApp
             {
                 Title = "Sauvegarde de la paire de clés (à conserver hors de ce poste)",
                 Filter = KeyFileFilter,
-                FileName = "licence-signing-key.backup.json",
+                FileName = _service.BackupFileName,
             };
             if (dialog.ShowDialog(this) != true) return;
 
@@ -172,8 +168,8 @@ namespace LicenceManager.KeyGeneratorApp
         private void UpdateKeyStatus()
         {
             KeyStatusText.Text = _service.IsLoaded
-                ? $"Paire de clés chargée (empreinte {_service.Fingerprint})" + (_service.LoadedPath != null ? " : " + _service.LoadedPath : "")
-                : "Aucune paire de clés chargée.";
+                ? $"Paire {_service.PairLabel} chargée (empreinte {_service.Fingerprint})" + (_service.LoadedPath != null ? " : " + _service.LoadedPath : "")
+                : $"Aucune paire {_service.PairLabel} chargée.";
             GenerateButton.IsEnabled = _service.IsLoaded;
             ExportBackupButton.IsEnabled = _service.IsLoaded;
             CopyPublicKeyButton.IsEnabled = _service.IsLoaded;
