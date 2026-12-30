@@ -11,6 +11,7 @@ on:
 jobs:
   publish:
     name: LicenceManager - Publication NuGet C++
+    # Publication sur nuget.org : machine fixe désignée, jamais le pool mutualisé (jbopale-pool).
     runs-on: [self-hosted, Windows, SURFACE-BOOK-3]
     permissions:
       contents: read
