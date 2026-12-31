@@ -6,10 +6,19 @@ Ce fichier contient des règles générales pour ce dépôt, à respecter par to
 
 Par défaut, pour tout workflow GitHub Actions ajouté ou modifié dans ce dépôt :
 
-- **Jobs Windows** : doivent s'exécuter sur le runner self-hosted local `SURFACE-BOOK-3`.
+- **Jobs Windows et Linux self-hosted** : les runners sont **mutualisés**. Chaque job part sur le premier runner libre du bon système, quelle que soit la machine, grâce à l'étiquette commune `jbopale-pool` posée sur tous les runners de l'organisation.
+  ```yaml
+  runs-on: [self-hosted, Windows, jbopale-pool]
+  runs-on: [self-hosted, Linux, jbopale-pool]
+  ```
+  Un job mutualisé ne doit dépendre d'aucune machine précise : pas de chemin en dur, pas de donnée locale ni de cache supposé présent ; les outils requis doivent être installés à l'identique sur tous les runners du pool.
+
+- **Exception, jobs qui publient, signent ou déploient** (nuget.org, signature de code, release, déploiement, accès à la production avec des secrets) : ils restent sur **une machine fixe désignée**, sans mutualisation ni variable de bascule. Ici, `publish.yml` et `publish-cpp.yml` :
   ```yaml
   runs-on: [self-hosted, Windows, SURFACE-BOOK-3]
   ```
+
+- **Jamais de runner hébergé Windows** (`windows-*`), et pas de nouveau job sur runner hébergé Linux (`ubuntu-*`) : utiliser le pool self-hosted. Seule exception voulue : le garde-fou de `pr-tests.yml`, qui envoie les PR venant d'un fork sur `ubuntu-latest` pour qu'elles y échouent sans jamais exécuter leur code sur un runner self-hosted (dépôt public). Ne pas retirer ce garde-fou. (Le job `cpp-linux` de `ci.yml` tourne encore sur `ubuntu-latest` : conversion vers le pool Linux à décider par Jérôme.)
 
 - **Jobs macOS** : doivent être déclenchés **uniquement manuellement** (`workflow_dispatch`), jamais automatiquement sur `push`, `pull_request`, ou un autre événement, afin de limiter la consommation de minutes GitHub Actions (macOS coûte ~10x plus cher en minutes facturées que Linux).
   ```yaml

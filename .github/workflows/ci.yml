@@ -13,9 +13,10 @@ on:
 jobs:
   build-test:
     name: LicenceManager - Build et tests .NET
-    # Pull requests : couvert par pr-tests.yml (évite un double run sur le runner local).
+    # Pull requests : couvert par pr-tests.yml (évite un double run sur les runners self-hosted).
     if: github.event_name != 'pull_request'
-    runs-on: [self-hosted, Windows, SURFACE-BOOK-3]
+    # Runners mutualisés : premier runner Windows libre portant l'étiquette commune jbopale-pool.
+    runs-on: [self-hosted, Windows, jbopale-pool]
     defaults:
       run:
         shell: pwsh
@@ -35,9 +36,9 @@ jobs:
   cpp-windows:
     name: LicenceManager - Validateur C++ Windows
     # C++ validator with CNG (bcrypt.dll), as shipped; MSVC toolset v145 (Visual Studio 18).
-    # Pull requests : couvert par pr-tests.yml (évite un double run sur le runner local).
+    # Pull requests : couvert par pr-tests.yml (évite un double run sur les runners self-hosted).
     if: github.event_name != 'pull_request'
-    runs-on: [self-hosted, Windows, SURFACE-BOOK-3]
+    runs-on: [self-hosted, Windows, jbopale-pool]
     defaults:
       run:
         shell: pwsh

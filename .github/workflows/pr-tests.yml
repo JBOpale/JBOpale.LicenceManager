@@ -9,9 +9,12 @@ name: LicenceManager - Tests PR
 #     comme réussi et un check requis absent bloque la PR ;
 #   - tout nouveau projet de tests doit être ajouté ici.
 #
-# Sécurité : le dépôt est public et le runner SURFACE-BOOK-3 est une machine locale. Les PR venant
+# Runners : mutualisés, le job part sur le premier runner Windows libre portant l'étiquette commune
+# `jbopale-pool` (voir CLAUDE.md, « Règle : exécution des GitHub Actions selon l'OS »).
+#
+# Sécurité : le dépôt est public et les runners self-hosted sont des machines locales. Les PR venant
 # d'un fork sont envoyées sur ubuntu-latest, où la première étape échoue : le code du fork n'est
-# jamais exécuté sur le runner self-hosted, et le check reste rouge (pas sauté).
+# jamais exécuté sur un runner self-hosted, et le check reste rouge (pas sauté).
 on:
   pull_request:
     branches: [dev, main]
@@ -28,7 +31,7 @@ concurrency:
 jobs:
   tests:
     name: LicenceManager - Tests PR
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Windows","SURFACE-BOOK-3"]') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Windows","jbopale-pool"]') }}
     defaults:
       run:
         shell: pwsh
@@ -39,7 +42,7 @@ jobs:
           IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           if ($env:IS_PR -eq 'true' -and $env:HEAD_REPO -ne '${{ github.repository }}') {
-            Write-Host "::error::PR venant d'un fork ($env:HEAD_REPO) : les tests ne sont pas exécutés sur le runner self-hosted. Un mainteneur doit reprendre la branche dans le dépôt."
+            Write-Host "::error::PR venant d'un fork ($env:HEAD_REPO) : les tests ne sont pas exécutés sur les runners self-hosted. Un mainteneur doit reprendre la branche dans le dépôt."
             exit 1
           }
           Write-Host "PR interne ou lancement manuel : OK."
